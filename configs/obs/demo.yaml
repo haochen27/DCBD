@@ -1,0 +1,20 @@
+# Quick demo: both datasets, one kernel per family (Gaussian blur, line motion, camera shake), noise std 0.05.
+# 6 settings x 10 images; a subset of gaussian.yaml (same measurements for these settings).
+name: demo
+canvas: 64
+origin: [32, 32]
+datasets:
+  ffhq:
+    root: data/ffhq
+    kernels:
+      - {family: gaussian, size: 61, sigma: 3.0}
+      - {family: motion_line, size: 61, length: 21.0, angle: 45.0}
+      - {family: trajectory, size: 64, intensity: 0.5, seed: 1}
+  imagenet:
+    root: data/imagenet
+    kernels:
+      - {family: gaussian, size: 61, sigma: 3.0}
+      - {family: motion_line, size: 61, length: 21.0, angle: 45.0}
+      - {family: trajectory, size: 64, intensity: 0.5, seed: 1}
+noise: [0.05]
+measurement_seeds: [0]

@@ -1,0 +1,56 @@
+# DCBD sampler configuration: the setting of every DCBD result in the paper, Gaussian and Poisson noise alike
+# (Supplementary Section S1).  At most 100 image-network calls on FFHQ (98 on ImageNet).
+# {ffhq: a, imagenet: b} gives a per-dataset value.
+priors:
+  ffhq: configs/model/ffhq256ddpm.yaml          # D_x, FFHQ model of DPS
+  imagenet: configs/model/imagenet256ddpm.yaml  # D_x, unconditional ImageNet model
+  kernel: configs/model/kernel64ddpm.yaml       # D_k, kernel prior of BlindDPS
+image_fp16: true            # image networks in float16
+sigma_y: estimate           # 'estimate' (Eq. (1)) or a known noise level on the [-1, 1] scale
+deadzone: 0.05              # dead-zone threshold delta of the kernel decoder D(v)
+recenter: true              # translation gauge fix
+
+schedule:
+  image: {sigma_min: 0.02}  # EDM spacing; level count and start level per stage below
+  kernel: {levels: 25, sigma_max: 100, sigma_min: 0.02, restart_at: 0.7, restart_sigma: 1.0, restart_levels: 25}
+
+reference:                  # Eq. (2): one Tweedie step above sigma_bar, one probability-flow ODE step to sigma_min below
+  sigma_min: 0.01
+  solver_x: rk4
+  solver_k: euler
+
+freeze: {floor: 0.25, rel: 2.0, after_restart: true}   # Eq. (7): sigma_x <= max(0.25, 2 sigma_y) after the restart
+matched_renoise_below: 0.15  # Eq. (6) below this sigma_y, white re-noising above
+
+updates:
+  kernel_steps: 200         # kernel Langevin steps per event on Eq. (4)
+  kernel_steps_late: 50     # ... once sigma_x <= late_below
+  late_below: 1.0
+  rho_k: 2.0                # kernel-reference std r_k = rho_k sigma_k
+  rho_k_late: 1.0
+  rho_x: 0.35               # image-reference std r_x = 0.35 sigma_x in R_k(f)
+  step_k: 0.5               # kernel step size step_k / curvature, decaying linearly to min_ratio
+  min_ratio: 0.01
+  curvature_iters: 8        # power iterations for the curvature
+  tau_k_min: 0.1            # kernel-likelihood floor max(sigma_y, tau_k_min) while sigma_x > tau_k_above
+  tau_k_above: 1.0
+  image_steps: 8            # joint-estimation image gradient steps: 8 sigma_y / 0.1, between 8 and 40
+  image_steps_ref_sigma: 0.1
+  image_steps_max: 40
+  eta_x: 1.0e-4             # image step size eta (decaying like the kernel step)
+  tau_x: 0.007071           # temperature tau = max(tau_x, tau_x_ratio sigma_y) of the image data term
+  tau_x_ratio: 0.1414
+  rho: 0.5                  # R(f) = rho^2 P_X sigma_x^2 / (P_X + sigma_x^2) of the exact image update, Eq. (5)
+  kernel_graph: true        # replay the kernel steps from a CUDA graph (GPU only)
+
+joint:                      # joint image and kernel estimation, stopped at the freeze event
+  levels_x: {ffhq: 42, imagenet: 39}
+  sigma_max_x: 100
+  sigma_bar: 0.0            # every image reference is one Tweedie step
+  curvature_iters: 2
+  image_noise: 0.0          # deterministic image updates (the kernel keeps its Langevin noise)
+
+refine:                     # fixed-kernel image refinement: warm start x0-tilde re-noised to sigma_r
+  levels_x: {ffhq: 25, imagenet: 23}
+  sigma_r: 10
+  sigma_bar: {ffhq: 1.0, imagenet: 2.0}   # Tweedie above, one RK4 ODE step below

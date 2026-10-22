@@ -1,0 +1,26 @@
+# The paper's Gaussian-noise benchmark grid on the images in data/: FFHQ 9 kernels, ImageNet one per family, six noise
+# levels (std in [-1, 1] image units), circular convolution, 64x64 kernel canvas with origin (32, 32), measurement seed 0.
+name: gaussian
+canvas: 64
+origin: [32, 32]
+datasets:
+  ffhq:
+    root: data/ffhq
+    kernels:
+      - {family: gaussian, size: 61, sigma: 1.0}
+      - {family: gaussian, size: 61, sigma: 3.0}
+      - {family: gaussian, size: 61, sigma: 5.0}
+      - {family: motion_line, size: 61, length: 9.0, angle: 0.0}
+      - {family: motion_line, size: 61, length: 21.0, angle: 45.0}
+      - {family: motion_line, size: 61, length: 41.0, angle: 0.0}
+      - {family: trajectory, size: 64, intensity: 0.5, seed: 1}
+      - {family: trajectory, size: 64, intensity: 0.5, seed: 2}
+      - {family: trajectory, size: 64, intensity: 0.8, seed: 1}
+  imagenet:
+    root: data/imagenet
+    kernels:
+      - {family: gaussian, size: 61, sigma: 3.0}
+      - {family: motion_line, size: 61, length: 21.0, angle: 45.0}
+      - {family: trajectory, size: 64, intensity: 0.5, seed: 1}
+noise: [0.01, 0.05, 0.1, 0.2, 0.25, 0.5]
+measurement_seeds: [0]
